@@ -1,0 +1,257 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Path Memory Task</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@400;500;700&display=swap" rel="stylesheet">
+<style>
+/* VOICE: calm lab instrument, quiet so the paths carry all the colour
+   IDEA: a lit game board in a dark cabinet, like a memory arcade toy
+   PICTURE: the 8x8 board itself, large, start ring bottom-left, chequered finish top-right
+   COLOUR and TYPE: near-black housing, green/yellow/red path colours, pale blue for test paths; Space Grotesk
+   LAYOUT: modest title, cabinet with HUD + board + pad, data panel at the end */
+:root{color-scheme:light dark;--bg:light-dark(#e9ecf2,#0b0c10);--ink:light-dark(#14161c,#e7e9ef);--mut:light-dark(#5a6070,#9aa1b2);--card:light-dark(#fff,#15181f);--line:light-dark(#d6dae2,#262a35);--n:#9db8ff;--frame:#2a2f3d}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 "Space Grotesk",system-ui,sans-serif;overflow-x:clip}
+.wrap{max-width:1000px;margin:auto;padding:clamp(20px,4vw,48px) max(4vw,14px)}
+h1{font-size:clamp(30px,5vw,44px);line-height:1.05;margin:0 0 6px;text-wrap:balance}
+.sub{color:var(--mut);margin:0 0 22px;max-width:64ch}
+.card{background:var(--card);border:1px solid var(--line);border-radius:18px;padding:clamp(18px,3vw,28px)}
+.grid2{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,260px),1fr));gap:12px 18px}
+label{display:block;font-size:14px;color:var(--mut)}
+input,select{display:block;width:100%;margin-top:4px;font:inherit;font-size:16px;padding:10px 12px;border-radius:10px;border:1px solid var(--line);background:var(--bg);color:var(--ink);min-height:44px}
+input:focus-visible,select:focus-visible,button:focus-visible{outline:3px solid #7aa7ff;outline-offset:2px}
+button{font:inherit;font-weight:500;min-height:44px;padding:10px 20px;border-radius:12px;border:0;cursor:pointer;background:#1c2230;color:#fff}
+button.pri{background:#3b6cff}
+button.ghost{background:transparent;color:var(--ink);border:1px solid var(--line)}
+details{margin:16px 0}summary{cursor:pointer;font-weight:500;min-height:32px}
+.swatches{display:flex;gap:14px;flex-wrap:wrap;margin:14px 0 18px}
+.sw{display:flex;align-items:center;gap:8px;font-size:15px}.sw i{width:16px;height:16px;border-radius:5px;display:inline-block}
+.cab{background:#11131a;color:#e7e9ef;border-radius:24px;padding:clamp(12px,2.5vw,22px);box-shadow:0 30px 60px -30px #000a,inset 0 1px 0 #ffffff14;max-width:600px;margin:auto}
+.hud{display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;margin-bottom:10px}
+.chip{font-size:14px;padding:5px 12px;border-radius:99px;background:#232836;white-space:nowrap}
+.msg{font-size:16px;font-weight:500;min-height:1.6em}
+.bar{height:6px;background:#232836;border-radius:9px;overflow:hidden;margin-bottom:12px}.bar i{display:block;height:100%;width:0;background:#9db8ff}
+.bwrap{position:relative}
+.board{display:grid;grid-template-columns:repeat(var(--n,6),minmax(0,1fr));grid-template-rows:repeat(var(--n,6),minmax(0,1fr));width:min(100%,520px);margin:auto;gap:clamp(3px,.8vw,5px);padding:clamp(6px,1.5vw,10px);background:#08090d;border-radius:16px;border:3px solid var(--frame);transition:border-color .3s;aspect-ratio:1;touch-action:manipulation}
+.c{position:relative;border-radius:18%;aspect-ratio:1;background:#1b1f29;box-shadow:inset 0 -2px 0 #0006,inset 0 1px 0 #ffffff0d;cursor:pointer}
+.c.p{background:var(--pc);box-shadow:inset 0 -3px 0 #0004,inset 0 1px 0 #fff5,0 0 12px -2px var(--pc)}
+.c.p.dim{opacity:.4;box-shadow:none}
+.c.s{outline:2px solid #e7e9ef;outline-offset:-5px}
+.c.e{background-image:conic-gradient(#e7e9ef 25%,#1b1f29 0 50%,#e7e9ef 0 75%,#1b1f29 0);background-size:40% 40%}
+.c.t::before,.c.me::before,.c.off::before{content:"";position:absolute;inset:34%;border-radius:50%;background:#fff;opacity:.85}
+.c.off::before{background:transparent;border:2px solid #ff8a8f;inset:30%}
+.c.me::before{inset:18%;opacity:1;box-shadow:0 0 0 3px #11131a,0 0 18px 4px #ffffffaa}
+.board.shake{animation:sh .18s}@keyframes sh{25%{transform:translateX(-4px)}75%{transform:translateX(4px)}}
+.ov{position:absolute;inset:0;display:none;place-items:center;background:#08090dd9;border-radius:16px;padding:18px;text-align:center}
+.ov.on{display:grid}.ov h2{margin:0 0 6px;font-size:26px;line-height:1.1}.ov p{margin:0 0 14px;color:#b9bfcc;max-width:38ch}
+.pad{display:grid;grid-template-columns:repeat(3,56px);gap:6px;justify-content:center;margin-top:14px}
+.pad button{background:#232836;padding:0;font-size:20px}.pad .u{grid-column:2}.pad .l{grid-column:1;grid-row:2}.pad .d{grid-column:2;grid-row:2}.pad .r{grid-column:3;grid-row:2}.pad .b{grid-column:3;grid-row:1;font-size:15px;background:#343b4d}
+.hint{color:#8a90a0;font-size:13px;text-align:center;margin:8px 0 0}
+table{width:100%;border-collapse:collapse;font-size:15px;margin:10px 0 18px}th,td{text-align:left;padding:8px 6px;border-bottom:1px solid var(--line)}td.n,th.n{text-align:right;font-variant-numeric:tabular-nums}
+textarea{width:100%;height:180px;font:13px/1.4 ui-monospace,monospace;border-radius:10px;border:1px solid var(--line);background:var(--bg);color:var(--ink);padding:10px}
+.row{display:flex;gap:10px;flex-wrap:wrap;margin:12px 0}
+.hide{display:none!important}
+.small{font-size:13px;color:var(--mut)}
+@media (prefers-reduced-motion:reduce){.board.shake{animation:none}.bar i{transition:none!important}}
+@media(max-width:600px){table{font-size:13px}}
+</style></head><body>
+<div class="wrap">
+<h1>Path memory task</h1>
+<p class="sub">Learn three coloured routes through a 6×6 board, then choose between a learned route and a new one after a brief glimpse.</p>
+
+<section id="intro" class="card">
+  <div class="swatches">
+    <span class="sw"><i style="background:#22b866"></i>Green: easy (1 turn)</span>
+    <span class="sw"><i style="background:#f0b92b"></i>Yellow: medium (3 turns)</span>
+    <span class="sw"><i style="background:#e5484d"></i>Red: hard (7 turns)</span>
+  </div>
+  <p style="margin-top:0"><b>Learning:</b> each path is shown for a few seconds, then hidden. Walk it from the start ring (bottom-left) to the chequered finish (top-right) with the arrow keys, WASD, the on-screen pad, or by tapping the next square. You'll do 5 trials per colour.</p>
+  <p><b>Test:</b> two routes to the finish flash on the board together: one of the coloured paths you learned, and a new blue one. Once the board goes dark, follow either route to the finish. Misclicked? Press Back (or Backspace) to undo a move.</p>
+  <div class="grid2">
+    <label>Participant ID<input id="pid" placeholder="e.g. P01" autocomplete="off"></label>
+  </div>
+  <details><summary>Experimenter settings</summary>
+    <div class="grid2" style="margin-top:10px">
+      <label>Study time per learning trial (ms)<input id="studyMs" type="number" min="500" step="250" value="4000"></label>
+      <label>Learning trials per colour<input id="learnReps" type="number" min="1" value="5"></label>
+      <label>Learning order<select id="learnOrder"><option value="blocked">Blocked (green, yellow, red)</option><option value="interleaved">Interleaved (shuffled)</option></select></label>
+      <label>Learning feedback<select id="feedback"><option value="on">Show correct path after each trial</option><option value="off">No feedback</option></select></label>
+      <label>Test flash time (ms)<input id="flashMs" type="number" min="250" step="250" value="3000"></label>
+      <label>Test trials per colour<input id="testReps" type="number" min="1" value="5"></label>
+      <label>Path colours during test<select id="testColor"><option value="colored">Learned path in its colour, new path blue</option><option value="neutral">Both paths blue</option></select></label>
+      <label>Test response deadline, first trial (ms, 0 = none)<input id="dl0" type="number" min="0" step="500" value="0"></label>
+      <label>Test response deadline, last trial (ms)<input id="dl1" type="number" min="0" step="500" value="0"></label>
+      <label style="display:flex;gap:8px;align-items:center"><input id="skipLearn" type="checkbox" style="width:auto;min-height:0;margin:0">Skip learning (for piloting)</label>
+    </div>
+    <p class="small">Deadlines shrink linearly from the first to the last test trial, for a time-pressure manipulation. A trial that runs out is logged as "timeout".</p>
+  </details>
+  <button class="pri" id="startBtn">Start</button>
+</section>
+
+<section id="game" class="hide">
+  <div class="cab">
+    <div class="hud"><span class="chip" id="chip">Learning</span><span class="msg" id="msg"></span></div>
+    <div class="bar"><i id="bar"></i></div>
+    <div class="bwrap">
+      <div class="board" id="board" role="grid" aria-label="6 by 6 maze board"></div>
+      <div class="ov" id="ov"><div><h2 id="ovT"></h2><p id="ovP"></p><button class="pri" id="ovB">Continue</button></div></div>
+    </div>
+    <div class="pad"><button class="u" data-d="U" aria-label="Up">↑</button><button class="l" data-d="L" aria-label="Left">←</button><button class="d" data-d="D" aria-label="Down">↓</button><button class="r" data-d="R" aria-label="Right">→</button><button class="b" id="backBtn" aria-label="Back one move">Back</button></div>
+    <p class="hint">Arrow keys or WASD to move · Backspace or Z to go back · Enter or Space to continue</p>
+  </div>
+</section>
+
+<section id="end" class="card hide">
+  <h2 style="margin:0 0 4px;font-size:28px">Session complete</h2>
+  <p class="small" id="endSub"></p>
+  <h3 style="margin:18px 0 0">Learning: exact reproductions</h3>
+  <table><thead><tr><th>Path</th><th class="n">Trials</th><th class="n">Exact</th><th class="n">Last trial</th></tr></thead><tbody id="tLearn"></tbody></table>
+  <h3 style="margin:0">Test: which route was taken</h3>
+  <table><thead><tr><th>Learned path</th><th class="n">Trials</th><th class="n">Chose learned</th><th class="n">Chose new</th><th class="n">Timeouts</th></tr></thead><tbody id="tTest"></tbody></table>
+  <table><thead><tr><th>New path compared with learned</th><th class="n">Trials</th><th class="n">Chose learned</th><th class="n">Chose new</th></tr></thead><tbody id="tRel"></tbody></table>
+  <h3 style="margin:0">Trial data</h3>
+  <p class="small">One row per trial. Paths are written as moves (U, D, L, R) from the start. The actions column lists every key press in order with its time (B = back), in ms from the moment the board goes dark.</p>
+  <div class="row"><button class="pri" id="cpCsv">Copy CSV</button><button class="ghost" id="cpJson">Copy JSON</button><button class="ghost" id="again">New session</button><span class="small" id="cpMsg" style="align-self:center"></span></div>
+  <textarea id="out" readonly></textarea>
+</section>
+</div>
+
+<script>
+{
+const N=6,START=[5,0],END=[0,5],DIRS={U:[-1,0],D:[1,0],L:[0,-1],R:[0,1]},NEUTRAL='#9db8ff';
+/* All paths only move up/right: no loops or doubling back, all 10 moves long, so they differ only in turns. */
+const COLORS={
+  green:{name:'Green',hex:'#22b866',dirs:'UUUUURRRRR'},
+  yellow:{name:'Yellow',hex:'#f0b92b',dirs:'RRUUURRRUU'},
+  red:{name:'Red',hex:'#e5484d',dirs:'RUURURRURU'}};
+const key=(r,c)=>r*N+c,kc=p=>key(p[0],p[1]),isEnd=p=>p[0]===END[0]&&p[1]===END[1];
+const inB=(r,c)=>r>=0&&c>=0&&r<N&&c<N,man=p=>Math.abs(p[0]-END[0])+Math.abs(p[1]-END[1]);
+const rnd=n=>Math.floor(Math.random()*n),shuffle=a=>{for(let i=a.length-1;i>0;i--){const j=rnd(i+1);[a[i],a[j]]=[a[j],a[i]]}return a};
+function cells(d){const p=[START.slice()];for(const ch of d){const q=p[p.length-1];p.push([q[0]+DIRS[ch][0],q[1]+DIRS[ch][1]])}return p}
+function dirsOf(p){let s='';for(let i=1;i<p.length;i++){const dr=p[i][0]-p[i-1][0],dc=p[i][1]-p[i-1][1];s+=dr<0?'U':dr>0?'D':dc<0?'L':'R'}return s}
+function turns(d){let t=0;for(let i=1;i<d.length;i++)if(d[i]!==d[i-1])t++;return t}
+function prefix(a,b){let i=0;while(i<a.length&&i<b.length&&a[i]===b[i])i++;return i}
+for(const c of Object.values(COLORS)){c.path=cells(c.dirs);c.turns=turns(c.dirs);if(!isEnd(c.path.at(-1))||new Set(c.path.map(kc)).size!==c.path.length)console.error('Bad path',c.name)}
+
+/* new-path generator: self-avoiding, never touches the learned path except start/finish,
+   so the two routes split on the very first move. Sampled evenly across turn counts. */
+function reach(from,occ){const seen=new Set([kc(from)]),q=[from];while(q.length){const [r,c]=q.shift();if(isEnd([r,c]))return true;for(const [dr,dc] of [DIRS.U,DIRS.R]){const nr=r+dr,nc=c+dc;if(!inB(nr,nc))continue;const k=key(nr,nc);if(seen.has(k)||occ.has(k))continue;seen.add(k);q.push([nr,nc])}}return false}
+function walk(blocked){
+  /* up/right moves only, so new paths never loop either */
+  const straight=Math.random();let cur=START,dir=null;const path=[START],occ=new Set(blocked);occ.add(kc(START));
+  for(let s=0;s<2*N;s++){
+    const opts=[];
+    for(const ch of ['U','R']){const [dr,dc]=DIRS[ch],nx=[cur[0]+dr,cur[1]+dc];if(!inB(...nx))continue;const k=kc(nx);if(occ.has(k))continue;
+      if(!isEnd(nx)){occ.add(k);const ok=reach(nx,occ);occ.delete(k);if(!ok)continue}opts.push({ch,nx})}
+    if(!opts.length)return null;
+    let pick=opts.find(o=>isEnd(o.nx));
+    if(!pick&&dir&&Math.random()<straight)pick=opts.find(o=>o.ch===dir);
+    if(!pick)pick=opts[rnd(opts.length)];
+    dir=pick.ch;cur=pick.nx;path.push(cur);occ.add(kc(cur));if(isEnd(cur))return path}
+  return null}
+function genNovel(fam){
+  const blocked=new Set(fam.slice(1,-1).map(kc)),b={};let n=0;
+  for(let a=0;a<3000&&n<300;a++){const p=walk(blocked);if(p){const t=turns(dirsOf(p));(b[t]=b[t]||[]).push(p);n++}}
+  const ks=Object.keys(b);if(!ks.length)return null;const g=b[ks[rnd(ks.length)]];return g[rnd(g.length)]}
+
+/* ---------- board ---------- */
+const $=id=>document.getElementById(id),board=$('board');
+board.style.setProperty('--n',N);board.innerHTML=Array.from({length:N*N},(_,k)=>`<div class="c" data-k="${k}" role="gridcell"></div>`).join('');
+const cellEls=[...board.children];
+let CFG={},Q=[],qi=0,S=null,data=[],timers=[],raf=0,testIdx=0,testTotal=0;
+function render(){
+  const lay=S.layers||[],trail=new Set((S.showTrail?S.user:[]).map(kc)),tgt=S.offCheck?new Set(S.target.map(kc)):null,me=S.showTrail?kc(S.user.at(-1)):-1;
+  cellEls.forEach((el,k)=>{const cl=['c'];let pc='';
+    for(const L of lay)if(L.set.has(k)){cl.push('p');if(L.dim)cl.push('dim');pc=L.color;break}
+    if(k===kc(START))cl.push('s');if(k===kc(END))cl.push('e');
+    if(k===me)cl.push('me');else if(trail.has(k))cl.push(tgt&&!tgt.has(k)?'off':'t');
+    el.className=cl.join(' ');el.style.setProperty('--pc',pc)})}
+function frame(c){board.style.setProperty('--frame',c)}
+function bar(ms,onDone){cancelAnimationFrame(raf);const b=$('bar'),t0=performance.now();
+  const step=()=>{const f=Math.min(1,(performance.now()-t0)/ms);b.style.width=(100-f*100)+'%';if(f<1)raf=requestAnimationFrame(step);else onDone&&onDone()};
+  if(ms>0)step();else b.style.width='0'}
+const later=(fn,ms)=>timers.push(setTimeout(fn,ms));
+function clearT(){timers.forEach(clearTimeout);timers=[];cancelAnimationFrame(raf)}
+function ov(t,p,btn,fn){$('ovT').textContent=t;$('ovP').textContent=p;$('ovB').textContent=btn;$('ov').classList.add('on');$('ovB').onclick=()=>{$('ov').classList.remove('on');fn()};$('ovB').focus({preventScroll:true})}
+
+/* ---------- session ---------- */
+function readCfg(){const v=id=>$(id).value,n=id=>Math.max(0,+$(id).value||0);
+  CFG={pid:v('pid').trim()||'anon',studyMs:n('studyMs')||4000,learnReps:n('learnReps')||5,learnOrder:v('learnOrder'),feedback:v('feedback'),flashMs:n('flashMs')||3000,testReps:n('testReps')||5,testColor:v('testColor'),dl0:n('dl0'),dl1:n('dl1'),skipLearn:$('skipLearn').checked};
+  try{localStorage.setItem('pmt-cfg2',JSON.stringify(CFG))}catch(e){}}
+try{const c=JSON.parse(localStorage.getItem('pmt-cfg2')||'null');if(c)for(const id of ['studyMs','learnReps','learnOrder','feedback','flashMs','testReps','testColor','dl0','dl1'])if(c[id]!=null)$(id).value=c[id]}catch(e){}
+function start(){
+  readCfg();data=[];Q=[];qi=0;testIdx=0;const cols=Object.keys(COLORS);
+  if(!CFG.skipLearn){let L=[];for(const c of cols)for(let i=0;i<CFG.learnReps;i++)L.push({phase:'learn',color:c,rep:i+1});if(CFG.learnOrder==='interleaved')shuffle(L);
+    Q.push({phase:'msg',t:'Learning phase',p:`Memorise three paths, ${CFG.learnReps} trials each. Study each path, then walk it from the start ring to the finish.`},...L)}
+  const T=[];for(const c of cols)for(let i=0;i<CFG.testReps;i++)T.push({phase:'test',color:c});shuffle(T);testTotal=T.length;
+  Q.push({phase:'msg',t:'Test phase',p:'Two routes to the finish will flash on the board. When it goes dark, follow either route to the finish.'},...T);
+  $('intro').classList.add('hide');$('end').classList.add('hide');$('game').classList.remove('hide');next()}
+function next(){clearT();if(qi>=Q.length)return finishSession();const it=Q[qi++];
+  if(it.phase==='msg'){S={layers:[],user:[START],showTrail:false};render();frame('#2a2f3d');$('chip').textContent=it.t;$('msg').textContent='';bar(0);ov(it.t,it.p,'Begin',next);return}
+  const col=COLORS[it.color];S={...it,target:col.path,user:[START],actions:[],undos:0,firstT:null,firstMove:'',invalid:0,state:'show',showTrail:false};
+  if(it.phase==='learn'){
+    S.layers=[{set:new Set(col.path.map(kc)),color:col.hex}];frame(col.hex);
+    $('chip').textContent=`Learning · ${col.name} ${it.rep}/${CFG.learnReps}`;$('msg').textContent=`Study the ${col.name.toLowerCase()} path`;
+    render();S.showMs=CFG.studyMs;bar(CFG.studyMs);later(()=>go(`Walk the ${col.name.toLowerCase()} path`),CFG.studyMs);
+  }else{
+    testIdx++;S.novel=genNovel(col.path);if(!S.novel){console.warn('No new path possible');return next()}
+    const tc=CFG.testColor==='colored'?col.hex:NEUTRAL;
+    S.layers=[{set:new Set(col.path.map(kc)),color:tc},{set:new Set(S.novel.map(kc)),color:NEUTRAL}];frame('#2a2f3d');
+    S.deadline=CFG.dl0>0?Math.round(testTotal>1?CFG.dl0+(CFG.dl1-CFG.dl0)*(testIdx-1)/(testTotal-1):CFG.dl0):0;
+    $('chip').textContent=`Test ${testIdx}/${testTotal}`;$('msg').textContent='Look at both routes';
+    render();S.showMs=CFG.flashMs;bar(CFG.flashMs);later(()=>go('Go to the finish'),CFG.flashMs)}}
+function go(m){S.layers=[];S.showTrail=true;S.state='move';S.t0=performance.now();S.goMsg=m;$('msg').textContent=m;render();
+  if(S.phase==='test'&&S.deadline>0){bar(S.deadline);later(()=>end('timeout'),S.deadline)}else bar(0)}
+function canMove(p,occ){return Object.values(DIRS).some(([dr,dc])=>{const r=p[0]+dr,c=p[1]+dc;return inB(r,c)&&!occ.has(key(r,c))})}
+function shake(){S.invalid++;board.classList.remove('shake');void board.offsetWidth;board.classList.add('shake')}
+function log(a){const t=Math.round(performance.now()-S.t0);S.actions.push(a+'@'+t);if(S.firstT==null){S.firstT=t;S.firstMove=a}}
+function back(){if(!S||S.state!=='move')return;if(S.user.length<2)return shake();
+  S.user.pop();S.undos++;log('B');$('msg').textContent=S.goMsg;render()}
+function move(ch){if(!S||S.state!=='move')return;const cur=S.user.at(-1),nx=[cur[0]+DIRS[ch][0],cur[1]+DIRS[ch][1]];
+  const prev=S.user.at(-2);if(prev&&kc(prev)===kc(nx))return back(); /* stepping onto the previous square = undo */
+  const occ=new Set(S.user.map(kc));if(!inB(...nx)||occ.has(kc(nx)))return shake();
+  S.user.push(nx);log(ch);occ.add(kc(nx));render();
+  if(isEnd(nx))end('reached');else if(!canMove(nx,occ))$('msg').textContent='Boxed in: press Back'}
+function end(outcome){if(S.state!=='move')return;S.state='done';clearT();bar(0);
+  const ud=dirsOf(S.user),fd=COLORS[S.color].dirs,col=COLORS[S.color];
+  const r={participant:CFG.pid,phase:S.phase,trial:data.filter(d=>d.phase===S.phase).length+1,path_color:S.color,display_ms:S.showMs,deadline_ms:S.deadline||'',
+    learned_dirs:fd,learned_turns:col.turns,learned_len:fd.length,new_dirs:'',new_turns:'',new_len:'',new_vs_learned:'',
+    user_dirs:ud,user_turns:turns(ud),user_len:ud.length,outcome,exact_learned:ud===fd,learned_prefix:prefix(ud,fd),
+    new_prefix:'',exact_new:'',choice:'',initial_choice:'',followed:'',first_move:S.firstMove,first_move_rt:S.firstT??'',total_rt:S.actions.length?+S.actions.at(-1).split('@')[1]:'',undos:S.undos,invalid_presses:S.invalid,actions:S.actions.join(' '),timestamp:new Date().toISOString()};
+  if(S.phase==='test'){const nd=dirsOf(S.novel),nt=turns(nd);Object.assign(r,{new_dirs:nd,new_turns:nt,new_len:nd.length,
+    new_vs_learned:nt<col.turns?'simpler':nt>col.turns?'more complex':'equal',new_prefix:prefix(ud,nd),exact_new:ud===nd,
+    choice:!ud.length?'none':ud[0]===fd[0]?'learned':ud[0]===nd[0]?'new':'none',
+    initial_choice:S.firstMove===fd[0]?'learned':S.firstMove===nd[0]?'new':'none',
+    followed:ud===fd?'learned':ud===nd?'new':'deviated'})}
+  data.push(r);
+  if(S.phase==='learn'){
+    if(CFG.feedback==='on'){S.layers=[{set:new Set(S.target.map(kc)),color:col.hex,dim:true}];S.offCheck=true;render()}
+    const t=r.exact_learned?'Exact match':'Not quite';
+    const p=CFG.feedback==='on'?(r.exact_learned?`You walked the ${col.name.toLowerCase()} path perfectly.`:`You matched the first ${r.learned_prefix} of ${fd.length} moves. The correct path is shown faintly; rings mark squares off the path.`):'Trial recorded.';
+    later(()=>ov(t,p,'Next trial',next),CFG.feedback==='on'?900:200)
+  }else{const t=outcome==='timeout'?'Time’s up':'Trial complete';later(()=>ov(t,`${testIdx} of ${testTotal} test trials done.`,'Next',next),250)}}
+function pct(a,b){return b?Math.round(100*a/b)+'%':'–'}
+function finishSession(){S=null;$('game').classList.add('hide');$('end').classList.remove('hide');
+  const L=data.filter(d=>d.phase==='learn'),T=data.filter(d=>d.phase==='test'),esc=s=>String(s).replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';');
+  $('endSub').textContent=`Participant ${CFG.pid} · ${L.length} learning and ${T.length} test trials`;
+  $('tLearn').innerHTML=Object.entries(COLORS).map(([k,c])=>{const x=L.filter(d=>d.path_color===k),last=x.at(-1);return `<tr><td>${c.name}</td><td class="n">${x.length}</td><td class="n">${pct(x.filter(d=>d.exact_learned).length,x.length)}</td><td class="n">${last?(last.exact_learned?'exact':last.learned_prefix+'/'+last.learned_len):'–'}</td></tr>`}).join('');
+  $('tTest').innerHTML=Object.entries(COLORS).map(([k,c])=>{const x=T.filter(d=>d.path_color===k);return `<tr><td>${c.name}</td><td class="n">${x.length}</td><td class="n">${pct(x.filter(d=>d.choice==='learned').length,x.length)}</td><td class="n">${pct(x.filter(d=>d.choice==='new').length,x.length)}</td><td class="n">${x.filter(d=>d.outcome==='timeout').length}</td></tr>`}).join('');
+  $('tRel').innerHTML=['simpler','equal','more complex'].map(rel=>{const x=T.filter(d=>d.new_vs_learned===rel);return `<tr><td>${esc(rel)}</td><td class="n">${x.length}</td><td class="n">${pct(x.filter(d=>d.choice==='learned').length,x.length)}</td><td class="n">${pct(x.filter(d=>d.choice==='new').length,x.length)}</td></tr>`}).join('');
+  $('out').value=toCsv()}
+function toCsv(){if(!data.length)return'';const cols=Object.keys(data[0]),q=v=>{v=String(v);return /[",\n]/.test(v)?'"'+v.replace(/"/g,'""')+'"':v};return [cols.join(','),...data.map(r=>cols.map(c=>q(r[c])).join(','))].join('\n')}
+async function copy(txt){try{await navigator.clipboard.writeText(txt);$('cpMsg').textContent='Copied.'}catch(e){$('out').value=txt;$('out').select();$('cpMsg').textContent='Select-all and copy from the box below.'}}
+
+/* ---------- input ---------- */
+$('startBtn').onclick=start;$('again').onclick=()=>{$('end').classList.add('hide');$('intro').classList.remove('hide')};
+$('cpCsv').onclick=()=>copy(toCsv());$('cpJson').onclick=()=>copy(JSON.stringify(data,null,1));
+document.querySelectorAll('.pad button[data-d]').forEach(b=>b.onclick=()=>move(b.dataset.d));$('backBtn').onclick=back;
+board.addEventListener('click',e=>{const el=e.target.closest('.c');if(!el||!S||S.state!=='move')return;const k=+el.dataset.k,r=Math.floor(k/N),c=k%N,cur=S.user.at(-1),dr=r-cur[0],dc=c-cur[1];
+  if(Math.abs(dr)+Math.abs(dc)!==1)return;move(dr<0?'U':dr>0?'D':dc<0?'L':'R')});
+const KM={ArrowUp:'U',ArrowDown:'D',ArrowLeft:'L',ArrowRight:'R',w:'U',s:'D',a:'L',d:'R',W:'U',S:'D',A:'L',D:'R'};const BK=new Set(['Backspace','z','Z']);
+document.addEventListener('keydown',e=>{if($('game').classList.contains('hide'))return;
+  if($('ov').classList.contains('on')){if(e.key==='Enter'||e.key===' '){e.preventDefault();$('ovB').click()}return}
+  if(KM[e.key]){e.preventDefault();move(KM[e.key])}else if(BK.has(e.key)){e.preventDefault();back()}});
+}
+</script>
+</body></html>
