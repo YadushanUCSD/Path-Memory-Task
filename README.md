@@ -7,7 +7,7 @@ A browser game for studying policy compression. On each trial, two random routes
 ## A trial
 
 1. **Flash.** Two routes light up for a few seconds (3 s by default). Each has a ringed start square and a marked end square.
-2. **Choose.** The board goes dark and only the two start rings stay visible. The player taps the start of the route they want.
+2. **Choose.** The board clears and only the two start rings stay visible. The player taps the start of the route they want.
 3. **Walk.** The player walks that route to its end with the arrow keys, WASD, the on-screen pad, or by tapping squares. Back (or Backspace or Z) undoes a step. Going back from the start lets the player pick the other route. **Give up** ends the trial.
 4. **Reward.** Walking the chosen route exactly earns points (10 by default). Leaving the route, giving up, or running out of time earns nothing. A running score and per-trial feedback keep players on the route they picked.
 

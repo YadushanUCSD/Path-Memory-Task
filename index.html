@@ -6,10 +6,10 @@
 <style>
 /* VOICE: calm lab instrument, quiet so the paths carry the colour
    IDEA: a lit game board in a dark cabinet, like a memory arcade toy
-   PICTURE: the 6x6 board itself, large; two pale-blue routes flash, then only their start rings remain
-   COLOUR and TYPE: near-black housing, pale blue paths, gold score; Space Grotesk
+   PICTURE: the 6x6 board of white tiles, large; two blue routes flash, then only their start rings remain
+   COLOUR and TYPE: near-black housing, white tiles, blue paths, gold score; Space Grotesk
    LAYOUT: modest title, cabinet with HUD + board + pad, data panel at the end */
-:root{color-scheme:light dark;--bg:light-dark(#e9ecf2,#0b0c10);--ink:light-dark(#14161c,#e7e9ef);--mut:light-dark(#5a6070,#9aa1b2);--card:light-dark(#fff,#15181f);--line:light-dark(#d6dae2,#262a35);--pc:#9db8ff;--frame:#2a2f3d}
+:root{color-scheme:light dark;--bg:light-dark(#e9ecf2,#0b0c10);--ink:light-dark(#14161c,#e7e9ef);--mut:light-dark(#5a6070,#9aa1b2);--card:light-dark(#fff,#15181f);--line:light-dark(#d6dae2,#262a35);--pc:#2f6bff;--frame:#2a2f3d}
 :root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
 *{box-sizing:border-box;min-width:0}
 body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 "Space Grotesk",system-ui,sans-serif;overflow-x:clip}
@@ -34,13 +34,13 @@ details{margin:16px 0}summary{cursor:pointer;font-weight:500;min-height:32px}
 .bar{height:6px;background:#232836;border-radius:9px;overflow:hidden;margin-bottom:12px}.bar i{display:block;height:100%;width:0;background:#9db8ff}
 .bwrap{position:relative}
 .board{display:grid;grid-template-columns:repeat(var(--n,6),minmax(0,1fr));grid-template-rows:repeat(var(--n,6),minmax(0,1fr));width:min(100%,520px);margin:auto;gap:clamp(3px,.8vw,5px);padding:clamp(6px,1.5vw,10px);background:#08090d;border-radius:16px;border:3px solid var(--frame);aspect-ratio:1;touch-action:manipulation}
-.c{position:relative;border-radius:18%;aspect-ratio:1;background:#1b1f29;box-shadow:inset 0 -2px 0 #0006,inset 0 1px 0 #ffffff0d;cursor:pointer}
+.c{position:relative;border-radius:18%;aspect-ratio:1;background:#f4f6fa;box-shadow:inset 0 -3px 0 #0000001f,inset 0 1px 0 #fff;cursor:pointer}
 .c.p{background:var(--pc);box-shadow:inset 0 -3px 0 #0004,inset 0 1px 0 #fff5,0 0 12px -2px var(--pc)}
-.c.s{outline:3px solid #e7e9ef;outline-offset:-6px}
-.c.pick{animation:pulse 1.4s ease-in-out infinite}@keyframes pulse{50%{outline-color:#9db8ff}}
-.c.x::after{content:"";position:absolute;inset:36%;border-radius:3px;background:#11131a;opacity:.8}
-.c.t::before,.c.me::before{content:"";position:absolute;inset:34%;border-radius:50%;background:#fff;opacity:.85;z-index:1}
-.c.me::before{inset:18%;opacity:1;box-shadow:0 0 0 3px #11131a,0 0 18px 4px #ffffffaa}
+.c.s{outline:3px solid #11131a;outline-offset:-6px}.c.p.s{outline-color:#fff}
+.c.pick{animation:pulse 1.4s ease-in-out infinite}@keyframes pulse{50%{outline-color:#2f6bff}}
+.c.x::after{content:"";position:absolute;inset:34%;border-radius:3px;background:#fff;opacity:.95}
+.c.t::before,.c.me::before{content:"";position:absolute;inset:34%;border-radius:50%;background:#11131a;opacity:.8;z-index:1}
+.c.me::before{inset:18%;opacity:1;background:#2f6bff;box-shadow:0 0 0 3px #fff,0 0 14px 4px #2f6bff88}
 .board.shake{animation:sh .18s}@keyframes sh{25%{transform:translateX(-4px)}75%{transform:translateX(4px)}}
 .ov{position:absolute;inset:0;display:none;place-items:center;background:#08090dd9;border-radius:16px;padding:18px;text-align:center}
 .ov.on{display:grid}.ov h2{margin:0 0 6px;font-size:26px;line-height:1.1}.ov p{margin:0 0 14px;color:#b9bfcc;max-width:38ch}
@@ -63,7 +63,7 @@ textarea{width:100%;height:180px;font:13px/1.4 ui-monospace,monospace;border-rad
 <p class="sub">Two routes flash on a 6×6 board. Pick one, then walk it from memory. Exact routes earn points.</p>
 
 <section id="intro" class="card">
-  <p style="margin-top:0"><b>Each trial:</b> two routes light up on the board for a few seconds. Each route has a ringed start square and a marked end square. Then the board goes dark and only the two start rings stay visible.</p>
+  <p style="margin-top:0"><b>Each trial:</b> two routes light up on the board for a few seconds. Each route has a ringed start square and a marked end square. Then the board clears and only the two start rings stay visible.</p>
   <p><b>Your move:</b> tap the start of the route you want, then walk that route to its end with the arrow keys, WASD, the on-screen pad, or by tapping the next square. Misclicked? Press Back (or Backspace) to undo a step. Going back from the start lets you pick the other route.</p>
   <p><b>Points:</b> you earn <b id="ptsTxt">10</b> points for every route you walk exactly, start to end. Leave the route, give up, or run out of time and the trial earns nothing.</p>
   <div class="grid2">
@@ -82,7 +82,7 @@ textarea{width:100%;height:180px;font:13px/1.4 ui-monospace,monospace;border-rad
       <label>Response deadline, first trial (ms, 0 = none)<input id="dl0" type="number" min="0" step="500" value="0"></label>
       <label>Response deadline, last trial (ms)<input id="dl1" type="number" min="0" step="500" value="0"></label>
     </div>
-    <p class="small">Complexity is the number of turns in a route. In a conflict trial, the longer route is at least 2 moves longer and at least 2 turns simpler than the shorter one. Each trial also marks one route at random as a hidden target, which is never shown to the player. Other trials pair routes at random. Deadlines run from the moment the board goes dark and shrink linearly from the first trial to the last. With a per-move cost, an exact route earns the reward minus the cost times its length, so longer routes pay less.</p>
+    <p class="small">Complexity is the number of turns in a route. In a conflict trial, the longer route is at least 2 moves longer and at least 2 turns simpler than the shorter one. Each trial also marks one route at random as a hidden target, which is never shown to the player. Other trials pair routes at random. Deadlines run from the moment the board clears and shrink linearly from the first trial to the last. With a per-move cost, an exact route earns the reward minus the cost times its length, so longer routes pay less.</p>
   </details>
   <button class="pri" id="startBtn">Start</button>
 </section>
@@ -110,7 +110,7 @@ textarea{width:100%;height:180px;font:13px/1.4 ui-monospace,monospace;border-rad
   <p class="small" style="margin:2px 0 0">One route per trial was picked at random as the target. The player never saw which one it was.</p>
   <div class="scroll"><table><thead><tr><th>Trials</th><th class="n">Count</th><th class="n">Chose target</th></tr></thead><tbody id="tTarget"></tbody></table></div>
   <h3 style="margin:0">Trial data</h3>
-  <p class="small">One row per trial. Routes are a start square (row, column, counted from the top-left, starting at 0) plus moves (U, D, L, R). The actions column lists every press in order with its time (P = picked a start, B = back), in ms from the moment the board goes dark.</p>
+  <p class="small">One row per trial. Routes are a start square (row, column, counted from the top-left, starting at 0) plus moves (U, D, L, R). The actions column lists every press in order with its time (P = picked a start, B = back), in ms from the moment the board clears.</p>
   <div class="row"><button class="pri" id="cpCsv">Copy CSV</button><button class="ghost" id="cpJson">Copy JSON</button><button class="ghost" id="again">New session</button><span class="small" id="cpMsg" style="align-self:center"></span></div>
   <textarea id="out" readonly></textarea>
 </section>
@@ -170,7 +170,7 @@ function start(){
   const nc=Math.round(CFG.nTrials*CFG.conflictPct/100);Q=shuffle(Array.from({length:CFG.nTrials},(_,i)=>i<nc?'conflict':'random'));
   $('intro').classList.add('hide');$('end').classList.add('hide');$('game').classList.remove('hide');
   S={paths:[],user:[],state:'idle'};render();$('chip').textContent='Ready';$('msg').textContent='';bar(0);
-  ov('','Ready?','Two routes will flash on the board. When it goes dark, tap the start of one route and walk it to its end.','Begin',next)}
+  ov('','Ready?','Two routes will flash on the board. When it clears, tap the start of one route and walk it to its end.','Begin',next)}
 function next(){clearT();if(qi>=Q.length)return finishSession();const type=Q[qi++];
   const pair=genPair(type);if(!pair){console.warn('No pair found for',type);return next()}
   S={type,idx:qi,paths:pair,user:[],actions:[],undos:0,invalid:0,picks:[],chosen:null,target:rnd(2),state:'flash'}; /* target is random and never shown to the player */
