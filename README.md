@@ -14,9 +14,13 @@ A browser game for studying policy compression. On each trial, two random routes
 ## How routes are made
 
 - **No loops.** Each route starts on a random square and bends in only one vertical and one horizontal direction, for example only up and right.
-- **Varied length and complexity.** Routes are 3–9 moves long by default, and complexity is measured as the number of turns. Routes are sampled evenly across length and turn combinations.
+- **Varied length and complexity.** Routes are 3–9 moves long by default. A route's **complexity** is its number of turns, meaning how many times it changes direction. Routes are sampled evenly across length and complexity combinations.
 - **Kept apart.** The two routes never share or touch squares, so they can't be confused.
-- **Conflict trials.** By default, half the trials are conflict trials. In these, the longer route is at least 2 moves longer and has at least 2 fewer turns, which is the key comparison. The other trials pair routes at random, excluding conflict pairs.
+- **Conflict trials.** By default, half the trials are conflict trials. In these, the longer route is at least 2 moves longer and at least 2 turns simpler, which is the key comparison. The other trials pair routes at random, excluding conflict pairs.
+
+## Hidden target
+
+On each trial, one of the two routes is picked at random as the **target**. The player never sees which one it is. It's recorded so you can analyse how often the player chose the target, and whether the target was simpler or more complex, and shorter or longer, than the other route.
 
 ## Settings
 
@@ -30,11 +34,17 @@ Open **Experimenter settings** on the start screen to change:
 
 ## Data
 
+The end screen shows two summary tables:
+
+- **Simpler vs shorter:** how often the player chose the simpler route and how often they chose the shorter route. Results are shown for all trials, conflict trials and other pairs. Trials where the routes tie on a measure are left out of that measure's rate.
+- **Hidden target:** how often the player chose the target, overall and broken down by whether the target was simpler, more complex or equally complex, and whether it was shorter, longer or the same length.
+
 **Copy CSV** or **Copy JSON** exports one row per trial. Each row includes:
 
-- both routes: start square (row and column from the top-left, starting at 0), moves, length and turns
-- which route is longer and which has fewer turns, and whether the trial is a conflict trial
-- the player's first and final choice, and whether they chose the longer route and the route with fewer turns
+- both routes: start square (row and column from the top-left, starting at 0), moves, length and complexity
+- which route is shorter, which is simpler, and whether the trial is a conflict trial
+- which route was the target, and whether it was shorter or longer and simpler or more complex than the other route
+- the player's first and final choice, and whether they chose the shorter route, the simpler route and the target
 - the path they walked, the outcome, and whether they walked the route exactly
 - points earned and running total
 - the reaction time to pick a start, and the total time
