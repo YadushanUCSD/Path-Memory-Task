@@ -82,7 +82,7 @@ textarea{width:100%;height:180px;font:13px/1.4 ui-monospace,monospace;border-rad
       <label>Response deadline, first trial (ms, 0 = none)<input id="dl0" type="number" min="0" step="500" value="0"></label>
       <label>Response deadline, last trial (ms)<input id="dl1" type="number" min="0" step="500" value="0"></label>
     </div>
-    <p class="small">Complexity is the number of turns in a route. In a conflict trial, the longer route is at least 2 moves longer and at least 2 turns simpler than the shorter one. Each trial also marks one route at random as a hidden target, which is never shown to the player. Other trials pair routes at random. Deadlines run from the moment the board clears and shrink linearly from the first trial to the last. With a per-move cost, an exact route earns the reward minus the cost times its length, so longer routes pay less.</p>
+    <p class="small">Complexity is policy complexity, the mutual information I(S;A) between squares and moves in bits (Lai &amp; Gershman, 2024). In a conflict trial, the longer route is at least 2 moves longer and at least 0.25 bits less complex than the shorter one. Each trial also marks one route at random as a hidden target, which is never shown to the player. Other trials pair routes at random. Deadlines run from the moment the board clears and shrink linearly from the first trial to the last. With a per-move cost, an exact route earns the reward minus the cost times its length, so longer routes pay less.</p>
   </details>
   <button class="pri" id="startBtn">Start</button>
 </section>
@@ -104,7 +104,7 @@ textarea{width:100%;height:180px;font:13px/1.4 ui-monospace,monospace;border-rad
   <h2 style="margin:0 0 4px;font-size:28px">Session complete</h2>
   <p class="small" id="endSub"></p>
   <h3 style="margin:18px 0 0">Simpler vs shorter</h3>
-  <p class="small" style="margin:2px 0 0">Complexity is the number of turns in a route. Each rate leaves out trials where the two routes tie on that measure or no route was picked; "of n" is the number of trials counted.</p>
+  <p class="small" style="margin:2px 0 0">Complexity is policy complexity I(S;A) in bits (Lai &amp; Gershman, 2024): how much a route's moves depend on where you are. Each rate leaves out trials where the two routes tie on that measure or no route was picked; "of n" is the number of trials counted.</p>
   <div class="scroll"><table><thead><tr><th>Trials</th><th class="n">Count</th><th class="n">Chose simpler</th><th class="n">Chose shorter</th><th class="n">Walked exactly</th><th class="n">Timeouts</th></tr></thead><tbody id="tType"></tbody></table></div>
   <h3 style="margin:0">Hidden target</h3>
   <p class="small" style="margin:2px 0 0">One route per trial was picked at random as the target. The player never saw which one it was.</p>
@@ -124,8 +124,15 @@ const rnd=n=>Math.floor(Math.random()*n),shuffle=a=>{for(let i=a.length-1;i>0;i-
 function cellsFrom(s,d){const p=[s.slice()];for(const ch of d){const q=p[p.length-1];p.push([q[0]+DIRS[ch][0],q[1]+DIRS[ch][1]])}return p}
 function dirsOf(p){let s='';for(let i=1;i<p.length;i++){const dr=p[i][0]-p[i-1][0],dc=p[i][1]-p[i-1][1];s+=dr<0?'U':dr>0?'D':dc<0?'L':'R'}return s}
 function turns(d){let t=0;for(let i=1;i<d.length;i++)if(d[i]!==d[i-1])t++;return t}
-/* Complexity = number of turns: how many times the route changes direction, i.e. how many extra instructions it takes to describe. */
-const complexity=d=>turns(d);
+/* Policy complexity (Lai & Gershman, 2024, PLOS Comp Biol, Eq 9):
+     I(S;A) = sum_s P(s) sum_a pi(a|s) log2[ pi(a|s) / P(a) ],  P(a) = sum_s P(s) pi(a|s)
+   A route is a policy: each square it acts from (every square but the last) is a state s, with
+   P(s) uniform, and the route's move there is the action a. Because the route is deterministic
+   (pi(a|s) = 1 for its move, 0 otherwise), I(S;A) reduces to the entropy of the route's moves, in bits. */
+function complexity(d){const n=d.length,P={};for(const ch of d)P[ch]=(P[ch]||0)+1/n; /* P(a) */
+  let I=0;for(const ch of d)I+=(1/n)*Math.log2(1/P[ch]);  /* sum over states s: P(s) * pi(a|s)=1 * log2(1/P(a)) */
+  return Math.round(I*1000)/1000}
+const CX_GAP=0.25; /* bits: smallest complexity difference that counts as a conflict */
 
 /* Paths: random start, each bends in only one vertical and one horizontal direction (e.g. up + right), so no loops. */
 function randPath(L){const s=[rnd(N),rnd(N)],v='UD'[rnd(2)],h='LR'[rnd(2)],st=Math.random();let cur=Math.random()<.5?v:h,d='';
@@ -136,7 +143,7 @@ function buildPool(){POOL={};for(let i=0;i<40000;i++){const L=CFG.minLen+rnd(CFG
 const pickPath=()=>{const g=POOL[PKEYS[rnd(PKEYS.length)]];return g[rnd(g.length)]};
 /* the two routes may not share or touch squares, so they can't be confused */
 function apart(a,b){const A=new Set(a.cells.map(kc));return b.cells.every(([r,c])=>!A.has(key(r,c))&&Object.values(DIRS).every(([dr,dc])=>!A.has(key(r+dr,c+dc))||!inB(r+dr,c+dc)))}
-function isConflict(a,b){const [L,S]=a.len>b.len?[a,b]:[b,a];return L.len-S.len>=2&&S.cx-L.cx>=2}
+function isConflict(a,b){const [L,S]=a.len>b.len?[a,b]:[b,a];return L.len-S.len>=2&&S.cx-L.cx>=CX_GAP}
 function genPair(type){for(let i=0;i<30000;i++){const a=pickPath(),b=pickPath();if(!apart(a,b))continue;const c=isConflict(a,b);if(type==='conflict'?!c:c)continue;return [a,b]}return null}
 
 /* ---------- board ---------- */
@@ -198,7 +205,7 @@ function end(outcome){if(!S||(S.state!=='move'&&S.state!=='pick'))return;S.state
   const exact=!!cp&&outcome==='reached'&&ud===cp.dirs,earned=exact?Math.max(0,CFG.reward-CFG.moveCost*cp.len):0;score+=earned;
   const sq=p=>p.start.join(','),chosenL=ch==null?'none':lbl(ch);
   const r={participant:CFG.pid,trial:S.idx,trial_type:S.type,conflict:isConflict(A,B),flash_ms:CFG.flashMs,deadline_ms:S.deadline||'',
-    a_start:sq(A),a_dirs:A.dirs,a_len:A.len,a_complexity:A.cx,b_start:sq(B),b_dirs:B.dirs,b_len:B.len,b_complexity:B.cx,shorter,simpler,
+    a_start:sq(A),a_dirs:A.dirs,a_len:A.len,a_complexity_bits:A.cx,a_turns:A.turns,b_start:sq(B),b_dirs:B.dirs,b_len:B.len,b_complexity_bits:B.cx,b_turns:B.turns,shorter,simpler,
     target:tg,target_length:T.len<O.len?'shorter':T.len>O.len?'longer':'same',target_complexity:T.cx<O.cx?'simpler':T.cx>O.cx?'more complex':'same',
     initial_choice:S.picks[0]?.p||'none',choice:chosenL,chose_shorter:shorter==='equal'||ch==null?'':chosenL===shorter,chose_simpler:simpler==='equal'||ch==null?'':chosenL===simpler,chose_target:ch==null?'':chosenL===tg,
     user_dirs:ud,outcome,exact,points:fmt(earned),total_points:fmt(score),

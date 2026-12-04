@@ -14,9 +14,35 @@ A browser game for studying policy compression. On each trial, two random routes
 ## How routes are made
 
 - **No loops.** Each route starts on a random square and bends in only one vertical and one horizontal direction, for example only up and right.
-- **Varied length and complexity.** Routes are 3–9 moves long by default. A route's **complexity** is its number of turns, meaning how many times it changes direction. Routes are sampled evenly across length and complexity combinations.
+- **Varied length and complexity.** Routes are 3–9 moves long by default and are sampled evenly across length and complexity combinations. See *Complexity* below for how complexity is measured.
 - **Kept apart.** The two routes never share or touch squares, so they can't be confused.
-- **Conflict trials.** By default, half the trials are conflict trials. In these, the longer route is at least 2 moves longer and at least 2 turns simpler, which is the key comparison. The other trials pair routes at random, excluding conflict pairs.
+- **Conflict trials.** By default, half the trials are conflict trials. In these, the longer route is at least 2 moves longer and at least 0.25 bits less complex, which is the key comparison. The other trials pair routes at random, excluding conflict pairs.
+
+## Complexity
+
+Complexity is **policy complexity**: the mutual information between states and actions, as defined by Lai & Gershman (2024, *PLOS Computational Biology*, Eq 9):
+
+```
+I(S;A) = Σ_s P(s) Σ_a π(a|s) log2[ π(a|s) / P(a) ],   where P(a) = Σ_s P(s) π(a|s)
+```
+
+A route is treated as a policy:
+
+- Each square the player moves from is a **state**. That's every square on the route except the last, and each one is weighted equally.
+- The move made from that square (U, D, L or R) is the **action**.
+
+A route always makes the same move from a given square, so I(S;A) works out to the entropy of the route's moves, in bits.
+
+| Route | Moves | I(S;A) (bits) |
+|---|---|---|
+| Straight line | `RRRRR` | 0 |
+| Almost straight | `UUUUUUUUR` | 0.50 |
+| Mostly up | `UUUUUUURR` | 0.76 |
+| Staircase | `RRUURR` | 0.92 |
+| Half up, half right | `UUURRR` | 1.00 |
+| Zig-zag | `RURURU` | 1.00 |
+
+Routes only use two directions, so complexity ranges from 0 to 1 bit. A route that mostly repeats one move can be run with a single default action plus a few exceptions, so it's cheap. A route that splits its moves evenly between two directions needs the most information about where the player is. The order of the moves doesn't affect this measure, only how often each one is used. That's why the zig-zag and the L-shape score the same. The number of turns is still recorded separately in the data.
 
 ## Hidden target
 
@@ -41,7 +67,7 @@ The end screen shows two summary tables:
 
 **Copy CSV** or **Copy JSON** exports one row per trial. Each row includes:
 
-- both routes: start square (row and column from the top-left, starting at 0), moves, length and complexity
+- both routes: start square (row and column from the top-left, starting at 0), moves, length, complexity in bits (`a_complexity_bits`, `b_complexity_bits`) and number of turns
 - which route is shorter, which is simpler, and whether the trial is a conflict trial
 - which route was the target, and whether it was shorter or longer and simpler or more complex than the other route
 - the player's first and final choice, and whether they chose the shorter route, the simpler route and the target
